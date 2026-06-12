@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package fedtopk.transport.v1;
+
+// A minimal envelope for transporting FedTopK messages over gRPC.
+//
+// Note: payload is currently pickled Python objects for compatibility with the
+// existing codebase. This is intended as a transport-layer refactor first.
+// A later phase can migrate high-traffic message types to typed protobuf.
+
+enum Codec {
+  CODEC_UNSPECIFIED = 0;
+  CODEC_PICKLE = 1;
+  // Reserved for future: compressed payload.
+  CODEC_PICKLE_ZLIB = 2;
+}
+
+message Envelope {
+  uint32 src = 1;
+  uint32 dst = 2;
+  string msg_code = 3;
+
+  // Optional tag for round alignment. Use -1 if not applicable.
+  int64 round_id = 4;
+
+  // Sender timestamp for debugging/metrics.
+  int64 send_time_unix_ns = 5;
+
+  Codec codec = 6;
+  bytes payload = 7;
+}
+
+message EnvelopeBatch {
+  repeated Envelope items = 1;
+}
+
+message Ack {
+  bool ok = 1;
+  string error = 2;
+}
+
+service TransportService {
+  rpc Send(Envelope) returns (Ack);
+  rpc SendBatch(EnvelopeBatch) returns (Ack);
+}
+

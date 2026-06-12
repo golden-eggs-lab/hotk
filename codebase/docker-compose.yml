@@ -1,0 +1,227 @@
+version: '3.8'
+
+services:
+  fedtopk-moderator:
+    image: fedtopk-common:latest
+    build: .
+    container_name: fedtopk-moderator
+    working_dir: /workspace
+    entrypoint: ["/workspace/docker-entrypoint.sh"]
+    command: ["bash", "docker_run_ec2.sh"]
+    environment:
+      - PYTHONPATH=/workspace/src
+      - LD_LIBRARY_PATH=/usr/local/lib
+      - ROLE=moderator
+      - NODE_ID=0
+      - CONTAINER_NAME=fedtopk-moderator
+      - NUM_PARTIES=3
+      - NUM_WORKERS=2
+      - FEDTOPK_COMP_BITLEN=37
+      - FEDTOPK_ID_BITLEN=11
+      - FEDTOPK_ENABLE_MMB_FAST=1
+      - FEDTOPK_ENABLE_EC_MMB_FAST=1
+      - FEDTOPK_ENABLE_REFRESH_FAST=1
+      - FEDTOPK_ENABLE_MASK_POOL=1
+      - OMP_NUM_THREADS=$(nproc)
+      - NET_LATENCY_MS=${NET_LATENCY_MS:-0}
+      - NET_LATENCY_JITTER_MS=${NET_LATENCY_JITTER_MS:-0}
+    networks:
+      - fedtopk-network
+    ports:
+      - "2000:2000"
+      - "2001:2001"
+      - "2002:2002"
+      - "3000:3000"
+      - "3001:3001"
+      - "3999:3999"
+    privileged: true
+    healthcheck:
+      test: ["CMD", "netstat", "-tuln", "|", "grep", ":3999"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  fedtopk-worker-1:
+    image: fedtopk-common:latest
+    container_name: fedtopk-worker-1
+    working_dir: /workspace
+    entrypoint: ["/workspace/docker-entrypoint.sh"]
+    command: ["bash", "-c", "sleep 30 && source /workspace/Kenv/bin/activate && /workspace/Kenv/bin/python3.11 src/worker.py raisin l1 equal 16 3 2 horizontal secure 3 fedtopk-worker-1,fedtopk-worker-2,fedtopk-party-1,fedtopk-party-2,fedtopk-party-3,fedtopk-moderator"]
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - PYTHONPATH=/workspace/src
+      - LD_LIBRARY_PATH=/usr/local/lib
+      - ROLE=worker
+      - NODE_ID=1
+      - CONTAINER_NAME=fedtopk-worker-1
+      - FEDTOPK_COMP_BITLEN=37
+      - FEDTOPK_ID_BITLEN=11
+      - FEDTOPK_ENABLE_MMB_FAST=1
+      - FEDTOPK_ENABLE_EC_MMB_FAST=1
+      - FEDTOPK_ENABLE_REFRESH_FAST=1
+      - FEDTOPK_ENABLE_MASK_POOL=1
+      - OMP_NUM_THREADS=$(nproc)
+      - NET_LATENCY_MS=${NET_LATENCY_MS:-0}
+      - NET_LATENCY_JITTER_MS=${NET_LATENCY_JITTER_MS:-0}
+    networks:
+      - fedtopk-network
+    depends_on:
+      fedtopk-moderator:
+        condition: service_healthy
+    ports:
+      - "2003:2000"
+      - "2004:2001"
+      - "2005:2002"
+      - "3002:3000"
+      - "3003:3001"
+      - "4000:3999"
+
+  fedtopk-worker-2:
+    image: fedtopk-common:latest
+    container_name: fedtopk-worker-2
+    working_dir: /workspace
+    entrypoint: ["/workspace/docker-entrypoint.sh"]
+    command: ["bash", "-c", "sleep 30 && source /workspace/Kenv/bin/activate && /workspace/Kenv/bin/python3.11 src/worker.py raisin l1 equal 16 3 2 horizontal secure 4 fedtopk-worker-1,fedtopk-worker-2,fedtopk-party-1,fedtopk-party-2,fedtopk-party-3,fedtopk-moderator"]
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - PYTHONPATH=/workspace/src
+      - LD_LIBRARY_PATH=/usr/local/lib
+      - ROLE=worker
+      - NODE_ID=2
+      - CONTAINER_NAME=fedtopk-worker-2
+      - FEDTOPK_COMP_BITLEN=37
+      - FEDTOPK_ID_BITLEN=11
+      - FEDTOPK_ENABLE_MMB_FAST=1
+      - FEDTOPK_ENABLE_EC_MMB_FAST=1
+      - FEDTOPK_ENABLE_REFRESH_FAST=1
+      - FEDTOPK_ENABLE_MASK_POOL=1
+      - OMP_NUM_THREADS=$(nproc)
+      - NET_LATENCY_MS=${NET_LATENCY_MS:-0}
+      - NET_LATENCY_JITTER_MS=${NET_LATENCY_JITTER_MS:-0}
+    networks:
+      - fedtopk-network
+    depends_on:
+      fedtopk-moderator:
+        condition: service_healthy
+    ports:
+      - "2006:2000"
+      - "2007:2001"
+      - "2008:2002"
+      - "3004:3000"
+      - "3005:3001"
+      - "4001:3999"
+
+  fedtopk-party-1:
+    image: fedtopk-common:latest
+    container_name: fedtopk-party-1
+    working_dir: /workspace
+    entrypoint: ["/workspace/docker-entrypoint.sh"]
+    command: ["bash", "-c", "sleep 30 && source /workspace/Kenv/bin/activate && /workspace/Kenv/bin/python3.11 src/party.py raisin l1 equal 16 3 2 horizontal secure 0 fedtopk-worker-1,fedtopk-worker-2,fedtopk-party-1,fedtopk-party-2,fedtopk-party-3,fedtopk-moderator"]
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - PYTHONPATH=/workspace/src
+      - LD_LIBRARY_PATH=/usr/local/lib
+      - ROLE=party
+      - NODE_ID=1
+      - CONTAINER_NAME=fedtopk-party-1
+      - FEDTOPK_COMP_BITLEN=37
+      - FEDTOPK_ID_BITLEN=11
+      - FEDTOPK_ENABLE_MMB_FAST=1
+      - FEDTOPK_ENABLE_EC_MMB_FAST=1
+      - FEDTOPK_ENABLE_REFRESH_FAST=1
+      - FEDTOPK_ENABLE_MASK_POOL=1
+      - OMP_NUM_THREADS=$(nproc)
+      - NET_LATENCY_MS=${NET_LATENCY_MS:-0}
+      - NET_LATENCY_JITTER_MS=${NET_LATENCY_JITTER_MS:-0}
+    networks:
+      - fedtopk-network
+    depends_on:
+      fedtopk-moderator:
+        condition: service_healthy
+    ports:
+      - "2009:2000"
+      - "2010:2001"
+      - "2011:2002"
+      - "3006:3000"
+      - "3007:3001"
+      - "4002:3999"
+
+  fedtopk-party-2:
+    image: fedtopk-common:latest
+    container_name: fedtopk-party-2
+    working_dir: /workspace
+    entrypoint: ["/workspace/docker-entrypoint.sh"]
+    command: ["bash", "-c", "sleep 30 && source /workspace/Kenv/bin/activate && /workspace/Kenv/bin/python3.11 src/party.py raisin l1 equal 16 3 2 horizontal secure 1 fedtopk-worker-1,fedtopk-worker-2,fedtopk-party-1,fedtopk-party-2,fedtopk-party-3,fedtopk-moderator"]
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - PYTHONPATH=/workspace/src
+      - LD_LIBRARY_PATH=/usr/local/lib
+      - ROLE=party
+      - NODE_ID=2
+      - CONTAINER_NAME=fedtopk-party-2
+      - FEDTOPK_COMP_BITLEN=37
+      - FEDTOPK_ID_BITLEN=11
+      - FEDTOPK_ENABLE_MMB_FAST=1
+      - FEDTOPK_ENABLE_EC_MMB_FAST=1
+      - FEDTOPK_ENABLE_REFRESH_FAST=1
+      - FEDTOPK_ENABLE_MASK_POOL=1
+      - OMP_NUM_THREADS=$(nproc)
+      - NET_LATENCY_MS=${NET_LATENCY_MS:-0}
+      - NET_LATENCY_JITTER_MS=${NET_LATENCY_JITTER_MS:-0}
+    networks:
+      - fedtopk-network
+    depends_on:
+      fedtopk-moderator:
+        condition: service_healthy
+    ports:
+      - "2012:2000"
+      - "2013:2001"
+      - "2014:2002"
+      - "3008:3000"
+      - "3009:3001"
+      - "4003:3999"
+
+  fedtopk-party-3:
+    image: fedtopk-common:latest
+    container_name: fedtopk-party-3
+    working_dir: /workspace
+    entrypoint: ["/workspace/docker-entrypoint.sh"]
+    command: ["bash", "-c", "sleep 30 && source /workspace/Kenv/bin/activate && /workspace/Kenv/bin/python3.11 src/party.py raisin l1 equal 16 3 2 horizontal secure 2 fedtopk-worker-1,fedtopk-worker-2,fedtopk-party-1,fedtopk-party-2,fedtopk-party-3,fedtopk-moderator"]
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - PYTHONPATH=/workspace/src
+      - LD_LIBRARY_PATH=/usr/local/lib
+      - ROLE=party
+      - NODE_ID=3
+      - CONTAINER_NAME=fedtopk-party-3
+      - FEDTOPK_COMP_BITLEN=37
+      - FEDTOPK_ID_BITLEN=11
+      - FEDTOPK_ENABLE_MMB_FAST=1
+      - FEDTOPK_ENABLE_EC_MMB_FAST=1
+      - FEDTOPK_ENABLE_REFRESH_FAST=1
+      - FEDTOPK_ENABLE_MASK_POOL=1
+      - OMP_NUM_THREADS=$(nproc)
+      - NET_LATENCY_MS=${NET_LATENCY_MS:-0}
+      - NET_LATENCY_JITTER_MS=${NET_LATENCY_JITTER_MS:-0}
+    networks:
+      - fedtopk-network
+    depends_on:
+      fedtopk-moderator:
+        condition: service_healthy
+    ports:
+      - "2015:2000"
+      - "2016:2001"
+      - "2017:2002"
+      - "3010:3000"
+      - "3011:3001"
+      - "4004:3999"
+
+networks:
+  fedtopk-network:
+    driver: bridge

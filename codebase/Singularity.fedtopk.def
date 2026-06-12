@@ -1,0 +1,105 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+# Networking (unprivileged Singularity/Apptainer):
+# - Default `singularity exec` shares the host network stack (omit --net); no bridge/CNI/sudo
+#   (see quick_redeploy_singularity.sh). Avoid `--net --network host` on sites where that needs extra caps.
+# - On Linux, binding to ports 1-1023 normally requires root/CAP_NET_BIND_SERVICE;
+#   FedTopK defaults use >= 2000 for roles and 3999 for the manager SyncManager.
+# - OpenSSH in this image is moved off port 22 in %post so ad-hoc sshd stays unprivileged-friendly.
+
+%labels
+    Author FedTopK
+    Description FedTopK runtime image for Singularity-CE
+    FedTopK.networking "Use host network; app ports >= 2000; MANAGER_PORT=3999"
+
+%files
+    requirements.txt /opt/requirements.txt
+
+%environment
+    export PYTHONPATH=/workspace/src
+    export LD_LIBRARY_PATH=/usr/local/lib
+    export PATH=/opt/fedtopk/Kenv/bin:$PATH
+    # docker_run_ec2.sh / moderator entrypoint read this; keeps manager off privileged ports.
+    export MANAGER_PORT=3999
+
+%help
+    FedTopK Singularity image
+
+    Recommended launch (no bridge, no sudo): default host network stack + high ports.
+      singularity exec --cleanenv -B "$PWD:/workspace" ./fedtopk.sif ...
+
+    Default TCP ports used by the stack (all > 1024, suitable for unprivileged bind):
+      Party-side listeners: 2000 + offset (see addressing / compose)
+      Worker-side listeners: 3000 + offset
+      Multiprocessing manager: MANAGER_PORT (3999 in env)
+
+%post
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+
+    apt-get update && apt-get upgrade -y
+    apt-get install -y \
+        cmake \
+        g++ \
+        build-essential \
+        git \
+        curl \
+        wget \
+        software-properties-common \
+        libgmp-dev \
+        libssl-dev \
+        libmpfr-dev \
+        libmpc-dev \
+        libomp-dev \
+        pssh \
+        openssh-client \
+        openssh-server \
+        sshpass \
+        iputils-ping \
+        net-tools \
+        sudo
+
+    add-apt-repository ppa:deadsnakes/ppa -y
+    apt-get update
+    apt-get install -y \
+        python3.11 \
+        python3.11-venv \
+        python3.11-dev \
+        python3.11-distutils \
+        python3-pip
+
+    curl -sS https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py
+    python3.11 /tmp/get-pip.py
+
+    git clone https://github.com/microsoft/SEAL.git /tmp/SEAL
+    cd /tmp/SEAL
+    git checkout v4.0.0
+    mkdir build
+    cd build
+    cmake .. -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release
+    make -j"$(nproc)"
+    make install
+    cd /
+    rm -rf /tmp/SEAL
+
+    mkdir -p /opt/fedtopk
+    python3.11 -m venv /opt/fedtopk/Kenv
+    /opt/fedtopk/Kenv/bin/pip install --upgrade pip
+    /opt/fedtopk/Kenv/bin/pip install -r /opt/requirements.txt
+
+    mkdir -p /var/run/sshd
+
+    # Avoid privileged port 22 if sshd is started inside the container (unprivileged-friendly).
+    if [ -f /etc/ssh/sshd_config ]; then
+        sed -i 's/^#*[[:space:]]*Port[[:space:]].*/Port 2222/' /etc/ssh/sshd_config
+        if ! grep -qE '^[[:space:]]*Port[[:space:]]+[0-9]+' /etc/ssh/sshd_config; then
+            printf '\nPort 2222\n' >> /etc/ssh/sshd_config
+        fi
+    fi
+
+    apt-get clean
+    rm -rf /var/lib/apt/lists/* /tmp/get-pip.py /opt/requirements.txt
+
+%runscript
+    exec /bin/bash "$@"
