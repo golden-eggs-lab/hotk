@@ -5,6 +5,18 @@ We present HotK, a secure top-k protocol over horizontal data federations with s
 
 The submission to ICDE '27 is currently under review, the PDF copy of our paper will be released later.
 
+## Interactive ICDE demo
+
+HotK now includes a browser application for **horizontal federation construction**, **interactive secure top-K queries**, **measured execution/communication costs**, and an **all-but-one adversary lab**. It supports custom CSV import, configurable party counts, monotone SQL scoring expressions with templates and schema autocomplete, and independently hosted owner agents. The party-to-party protocol executes over real gRPC with score-only binary encodings and separately encrypted IDs; owner-hosted relations and keys remain on their instances.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r demo/requirements.txt
+./demo/run.sh --port 8080
+```
+
+Open **http://127.0.0.1:8080**. See [the demo guide](demo/README.md) for the four-scenario walkthrough, upload format, security interpretation, extension points, and validation. This horizontal demo does not require the SEAL bindings used by vertical PIR.
+
 ## Parameters and roles
 
 HotK is parameterized by the number of parties **m** and a corruption threshold **w**. The implementation CLI uses `num_parties` and `num_workers`; they map to the paper notation as follows.
@@ -98,7 +110,7 @@ pip install -Ur ../requirements.txt
 pip install cython   # needed to build optional fastmixnet extensions
 ```
 
-### Build Microsoft SEAL (required for secure horizontal mode)
+### Build Microsoft SEAL (only needed for the legacy vertical PIR path)
 
 ```bash
 git clone https://github.com/microsoft/SEAL.git extern/SEAL
