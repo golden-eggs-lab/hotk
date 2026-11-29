@@ -85,8 +85,8 @@ HotK horizontal federation uses **gRPC point-to-point transport** between partie
 
 | Port | Role | Direction | Purpose |
 |------|------|-----------|---------|
-| **2000** | Each party and worker | Inbound on that host | gRPC server (`0.0.0.0:2000` by default). All other participants must be able to connect to this port. |
-| **3999** | Coordinator / manager host | Inbound on coordinator | Multiprocessing `SyncManager` used by the Docker Compose coordinator container (`fedtopk-moderator`). Override with `MANAGER_PORT`. |
+| **2000** | Each party | Inbound on that host | gRPC server (`0.0.0.0:2000` by default). All other participants must be able to connect to this port. |
+| **3999** | Coordinator host | Inbound on coordinator | Multiprocessing `SyncManager` used by the Docker Compose coordinator container (`fedtopk-moderator`). Override with `MANAGER_PORT`. |
 
 Custom ports are supported by passing `host:port` entries in the address list (see [Distributed setup](#distributed-setup) below). When every node runs on its own machine, assign a **unique reachable IP/hostname** per role and open **TCP 2000** (or your chosen port) on each party and worker firewall/security group.
 
