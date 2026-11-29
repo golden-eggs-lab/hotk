@@ -3,7 +3,7 @@
 Top-k queries are widely used to identify the most relevant records from potentially large datasets. When multiple parties hold different records that share the same schema but are prohibited from sharing them, such as hospitals maintaining patient records using standardized electronic health record schemas, providing secure and efficient top-k query processing over such horizontal data federation becomes challenging. Efficiency, practical scalability, and semantic security are not simultaneously guaranteed by existing systems.
 We present HotK, a secure top-k protocol over horizontal data federations with semantic security guarantees against colluding semi-honest adversaries. HotK proposes the pruning-preserving execution strategy to retain the efficiency of plaintext algorithm without compromising semantic security guarantee. Experiments on four real-world datasets demonstrate that HotK has practical scalability, incurs overhead within one to two orders of magnitude over plaintext execution, and achieves up to 3231x speedup over existing baselines.
 
-The submission to ICDE '27 is currently under review, the PDF copy of our paper will be released later.
+The submission is to appear in ICDE 27', the PDF copy of our paper is located at [paper](paper/paper.pdf).
 
 ## Interactive ICDE demo
 
@@ -85,8 +85,8 @@ HotK horizontal federation uses **gRPC point-to-point transport** between partie
 
 | Port | Role | Direction | Purpose |
 |------|------|-----------|---------|
-| **2000** | Each party | Inbound on that host | gRPC server (`0.0.0.0:2000` by default). All other participants must be able to connect to this port. |
-| **3999** | Coordinator host | Inbound on coordinator | Multiprocessing `SyncManager` used by the Docker Compose coordinator container (`fedtopk-moderator`). Override with `MANAGER_PORT`. |
+| **2000** | Each party and worker | Inbound on that host | gRPC server (`0.0.0.0:2000` by default). All other participants must be able to connect to this port. |
+| **3999** | Coordinator / manager host | Inbound on coordinator | Multiprocessing `SyncManager` used by the Docker Compose coordinator container (`fedtopk-moderator`). Override with `MANAGER_PORT`. |
 
 Custom ports are supported by passing `host:port` entries in the address list (see [Distributed setup](#distributed-setup) below). When every node runs on its own machine, assign a **unique reachable IP/hostname** per role and open **TCP 2000** (or your chosen port) on each party and worker firewall/security group.
 
@@ -184,10 +184,6 @@ On real multi-host deployments, replace Docker service names with **reachable IP
 1. Add a preprocessed CSV to `data/processed/` as `l1_<name>.csv` or `l2_<name>.csv` (attribute columns only; one row per record).
 2. Copy the file to every party host.
 3. Pass `<name>` as the dataset argument in the commands above.
-
-## Running Benchmark with Existing MPC Frameworks
-
-More details are in [baseline/README.md](baseline/README.md) if present in your checkout.
 
 ## Acknowledgement and License
 
