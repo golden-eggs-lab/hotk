@@ -3,7 +3,7 @@
 Top-k queries are widely used to identify the most relevant records from potentially large datasets. When multiple parties hold different records that share the same schema but are prohibited from sharing them, such as hospitals maintaining patient records using standardized electronic health record schemas, providing secure and efficient top-k query processing over such horizontal data federation becomes challenging. Efficiency, practical scalability, and semantic security are not simultaneously guaranteed by existing systems.
 We present HotK, a secure top-k protocol over horizontal data federations with semantic security guarantees against colluding semi-honest adversaries. HotK proposes the pruning-preserving execution strategy to retain the efficiency of plaintext algorithm without compromising semantic security guarantee. Experiments on four real-world datasets demonstrate that HotK has practical scalability, incurs overhead within one to two orders of magnitude over plaintext execution, and achieves up to 3231x speedup over existing baselines.
 
-The submission is to appear in ICDE 27', the PDF copy of our paper is located at [paper](paper/paper.pdf).
+The submission is to appear in ICDE' 27, the PDF copy of our paper is located at [paper](paper/paper.pdf).
 
 ## Interactive ICDE demo
 
